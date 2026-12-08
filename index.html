@@ -123,13 +123,26 @@
     body:not(.has-amount) .toggle-5-btn { display: none !important; }
     #benefitMini { display: none; }
     #benefitMini.show { display: flex; }
+
+    /* تلميح الفرق (يطلع بالضغط، عايم بلا ما يزحزح التخطيط) */
+    .tip { position: relative; cursor: pointer; border-bottom: 2px dotted currentColor; }
+    .tip-bubble {
+        display: none; position: absolute; top: 100%; right: 0; z-index: 50;
+        background: #333; color: #fff; font-size: 16px; font-weight: bold;
+        direction: rtl !important; unicode-bidi: isolate; white-space: nowrap;
+        padding: 6px 10px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+        pointer-events: none;
+    }
+    .tip.open .tip-bubble { display: block; }
+    .row.tip-active { overflow: visible !important; position: relative; z-index: 60; }
+    @media (hover: hover) { .tip:hover .tip-bubble { display: block; } }
 </style>
 </head>
 <body>
 
 <div class="top-container">
-    <input type="text" id="a" placeholder="المبلغ" oninput="formatInput(this); calc()">
-    <input type="text" id="d" placeholder="الدفعة" oninput="formatInput(this); calc()">
+    <input type="text" id="a" inputmode="numeric" autocomplete="off" placeholder="المبلغ" oninput="formatInput(this); calc()">
+    <input type="text" id="d" inputmode="numeric" autocomplete="off" placeholder="الدفعة" oninput="formatInput(this); calc()">
 </div>
 <div class="main">
     <div class="card" id="r1">
@@ -182,6 +195,23 @@ function toggle5Months() {
     document.body.classList.toggle("show-5months");
 }
 
+function toggleTip(el) {
+    const wasOpen = el.classList.contains("open");
+    closeTips();
+    if (!wasOpen) {
+        el.classList.add("open");
+        const row = el.closest(".row");
+        if (row) row.classList.add("tip-active");
+    }
+}
+function closeTips() {
+    document.querySelectorAll(".tip.open").forEach(t => t.classList.remove("open"));
+    document.querySelectorAll(".row.tip-active").forEach(r => r.classList.remove("tip-active"));
+}
+document.addEventListener("click", e => {
+    if (!e.target.closest(".tip")) closeTips();
+});
+
 function calc() {
     const a = parseFloat(document.getElementById('a').value.replace(/\s/g, '')) || 0;
     const d = parseFloat(document.getElementById('d').value.replace(/\s/g, '')) || 0;
@@ -225,7 +255,7 @@ function calc() {
 
         h1 += `<div class="row ${is5M}">${o.n}<br>
             الكاش: <span class="cash-val num">${formatNum(c)}</span><br>
-            الإجمالي: <span class="val num">${formatNum(total)}</span><br>
+            الإجمالي: <span class="val num tip" onclick="toggleTip(this)">${formatNum(total)}<span class="tip-bubble"><bdi dir="ltr">${formatNum(total - Math.min(rem, o.limit))}</bdi></span></span><br>
             القسط: <span class="monthly-val num">${formatNum(installment)}</span>
         </div>`;
     });
@@ -240,7 +270,7 @@ function calc() {
 
         h2 += `<div class="row">
             <span class="rate">(%${o.p}) </span>${o.m === 12 ? "12 أشهر" : o.m + " أشهر"}<br>
-            الإجمالي: <span class="val num">${formatNum(total)}</span><br>
+            الإجمالي: <span class="val num tip" onclick="toggleTip(this)">${formatNum(total)}<span class="tip-bubble"><bdi dir="ltr">${formatNum(total - rem)}</bdi></span></span><br>
             القسط: <span class="monthly-val num">${formatNum(installment)}</span>
         </div>`;
     });
